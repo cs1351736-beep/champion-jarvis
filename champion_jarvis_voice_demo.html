@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>JARVIS • CHAMPION AI CYCLE</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131f32;--line:#263750;--cyan:#5ee7f7;--green:#5ee6a8;--red:#ff7272;--muted:#a9b8ca}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#1a3450 0,#0b1220 48%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f4f8ff;min-height:100vh;padding:20px}
+main{max-width:560px;margin:auto}.top{text-align:center;padding:16px 8px 20px}.orb{width:76px;height:76px;border:1px solid #4bd9ee;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;box-shadow:0 0 28px #31cce855;color:var(--cyan);font-size:32px}.eyebrow{letter-spacing:3px;color:var(--cyan);font-size:11px;font-weight:800}.top h1{margin:8px 0 4px;font-size:28px}.sub{color:var(--muted);font-size:13px}
+.card{background:#131f32eF;border:1px solid var(--line);border-radius:18px;padding:17px;margin:12px 0;box-shadow:0 12px 30px #0003}.status{display:flex;align-items:center;justify-content:space-between;gap:12px}.pill{border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--muted);font-size:12px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px}.big{font-size:20px;font-weight:750;margin:8px 0}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+button{border:0;border-radius:13px;padding:14px 16px;font-weight:750;font-size:15px;cursor:pointer;color:#06121d;background:linear-gradient(135deg,#6ce8f5,#8df5c1);width:100%;margin-top:9px}
+button.secondary{background:#24364d;color:#eef6ff;border:1px solid #3b526e}button.stop{background:#4b202b;color:#ffdfe3;border:1px solid #8b3948}
+button:disabled{opacity:.45}.mic{height:64px;font-size:17px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid button{margin:0}.log{min-height:90px;background:#0b1525;border:1px solid #22344d;border-radius:12px;padding:12px;font-size:14px;line-height:1.55;white-space:pre-wrap}.label{font-size:12px;color:var(--cyan);font-weight:800;letter-spacing:1px;margin-bottom:8px}.warning{border-color:#74552a;background:#2b2418}.warning strong{color:#ffd58a}.footer{text-align:center;color:#8192a8;font-size:11px;padding:14px}
+</style>
+</head>
+<body>
+<main>
+ <header class="top">
+  <div class="orb">✦</div>
+  <div class="eyebrow">CHAMPION AI CYCLE</div>
+  <h1>JARVIS</h1>
+  <div class="sub">हिंदी Voice Assistant • Female voice preference</div>
+ </header>
+
+ <section class="card">
+  <div class="status"><div><span class="dot" id="dot"></span><b id="status">तैयार हूँ</b></div><span class="pill" id="mode">DEMO MODE</span></div>
+  <div class="big" id="reply">नमस्ते मालिक! मैं JARVIS हूँ। बोलिए, क्या करना है?</div>
+  <div class="muted">माइक दबाकर बोलें। उदाहरण: “जार्विस नमस्ते”, “साइकिल की स्थिति”, “रुक जाओ”।</div>
+  <button class="mic" id="listen">🎙️ बोलने के लिए दबाएँ</button>
+  <button class="secondary" id="speak">🔊 जवाब दोबारा सुनें</button>
+ </section>
+
+ <section class="card">
+  <div class="label">DEMO COMMANDS</div>
+  <div class="grid">
+   <button class="secondary" data-cmd="जार्विस नमस्ते">नमस्ते</button>
+   <button class="secondary" data-cmd="साइकिल की स्थिति">स्थिति बताओ</button>
+   <button class="secondary" data-cmd="सामने देखो">सामने देखो</button>
+   <button class="stop" data-cmd="रुक जाओ">STOP / रुक जाओ</button>
+  </div>
+ </section>
+
+ <section class="card">
+  <div class="label">आपकी आवाज़ से पहचाना गया कमांड</div>
+  <div class="log" id="heard">अभी कोई कमांड नहीं मिला।</div>
+ </section>
+
+ <section class="card warning">
+  <strong>सुरक्षा सूचना</strong>
+  <p class="muted">यह पहला मोबाइल डेमो है। यह असली साइकिल, मोटर, ब्रेक या स्टीयरिंग को नियंत्रित नहीं करता। STOP यहाँ केवल डेमो स्थिति बदलता है। सड़क पर इस्तेमाल न करें।</p>
+ </section>
+ <div class="footer">JARVIS v1.0 • Voice demo only • इंटरनेट/ब्राउज़र सपोर्ट के अनुसार आवाज़ पहचान काम करेगी</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let lastReply="नमस्ते मालिक! मैं JARVIS हूँ। बोलिए, क्या करना है?";
+let recognition=null, listening=false;
+function setStatus(t,on=false){$("status").textContent=t;$("dot").style.background=on?"#ffd166":"#5ee6a8";}
+function say(text){
+ lastReply=text;$("reply").textContent=text;
+ if(!("speechSynthesis" in window)) return;
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);u.lang="hi-IN";u.rate=0.96;u.pitch=1.08;
+ const voices=speechSynthesis.getVoices();
+ const hindi=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith("hi"));
+ const femaleHint=hindi.find(v=>/female|woman|heera|kalpana|swara|aditi/i.test(v.name));
+ if(femaleHint)u.voice=femaleHint;else if(hindi.length)u.voice=hindi[0];
+ speechSynthesis.speak(u);
+}
+function handleCommand(raw){
+ const s=raw.toLowerCase().replace(/[.,!?।]/g," ").trim();$("heard").textContent=raw;
+ if(/रुक|बंद|stop|emergency|इमरजेंसी/.test(s)){
+   $("mode").textContent="DEMO STOP";say("जी मालिक। डेमो STOP कमांड प्राप्त हुआ। असली साइकिल से कोई कनेक्शन नहीं है।");setStatus("डेमो रुका हुआ",false);return;
+ }
+ if(/नमस्ते|hello|हेलो|जार्विस|jarvis/.test(s)){
+   $("mode").textContent="READY";say("नमस्ते मालिक! JARVIS तैयार है। बताइए क्या करना है।");setStatus("आपकी बात सुन ली",false);return;
+ }
+ if(/स्थिति|status|कैसी हो|साइकिल/.test(s)){
+   say("मालिक, मोबाइल डेमो चालू है। सेंसर और मोटर अभी कनेक्ट नहीं हैं।");setStatus("डेमो स्थिति",false);return;
+ }
+ if(/सामने|देखो|रास्ता|बाधा/.test(s)){
+   say("मालिक, अभी कैमरा और बाधा सेंसर कनेक्ट नहीं हैं। मैं वास्तविक रास्ता नहीं देख सकता।");setStatus("सेंसर कनेक्ट नहीं",false);return;
+ }
+ if(/चलो|start|शुरू/.test(s)){
+   say("मालिक, कमांड समझ गया। यह केवल डेमो है, इसलिए साइकिल नहीं चलेगी।");setStatus("डेमो तैयार",false);return;
+ }
+ say("माफ कीजिए मालिक, यह कमांड अभी मेरे डेमो में उपलब्ध नहीं है। आप नमस्ते, स्थिति बताओ, सामने देखो या रुक जाओ कह सकते हैं।");
+}
+function startListening(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){say("मालिक, इस ब्राउज़र में आवाज पहचान उपलब्ध नहीं है। Android Chrome में माइक्रोफोन अनुमति देकर दोबारा कोशिश करें।");setStatus("Voice recognition उपलब्ध नहीं");return;}
+ if(listening){try{recognition.stop()}catch(e){}return;}
+ recognition=new SR();recognition.lang="hi-IN";recognition.interimResults=false;recognition.maxAlternatives=1;
+ recognition.onstart=()=>{listening=true;$("listen").textContent="🎙️ सुन रहा हूँ… रोकने के लिए दबाएँ";setStatus("सुन रहा हूँ",true);};
+ recognition.onresult=e=>handleCommand(e.results[0][0].transcript);
+ recognition.onerror=e=>{say(e.error==="not-allowed"?"मालिक, माइक्रोफोन की अनुमति दें।":"मालिक, आवाज पहचान में समस्या आई। फिर कोशिश करें।");};
+ recognition.onend=()=>{listening=false;$("listen").textContent="🎙️ बोलने के लिए दबाएँ";if($("status").textContent==="सुन रहा हूँ")setStatus("तैयार हूँ");};
+ try{recognition.start()}catch(e){setStatus("दोबारा कोशिश करें");}
+}
+$("listen").addEventListener("click",startListening);
+$("speak").addEventListener("click",()=>say(lastReply));
+document.querySelectorAll("[data-cmd]").forEach(b=>b.addEventListener("click",()=>handleCommand(b.dataset.cmd)));
+if("speechSynthesis" in window){speechSynthesis.onvoiceschanged=()=>{};}
+</script>
+</body>
+</html>
